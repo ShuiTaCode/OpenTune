@@ -1124,6 +1124,10 @@ int OpenTuneDocumentController::requestReadAudioForPlaybackRegion(
         }
         return -1;
     }
+    // A host playback region can exist before any content document. The remote
+    // read is what creates that document from the ARA audio source.
+    if (!modification->hasContentState() && !modification->attachSource(*source))
+        return -1;
     const auto currentStamp = makeF0InputStamp(
         *source,
         *modification);

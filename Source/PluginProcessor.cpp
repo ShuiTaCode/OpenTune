@@ -3230,16 +3230,14 @@ bool OpenTuneAudioProcessor::requestRemoteAnalysis(ContentKey key)
         return false;
 
     auto snapshot = getContentSnapshot(key);
-    if (snapshot == nullptr)
-        return false;
-    if (!snapshot->hasUsableOriginalF0()) {
+    if (snapshot == nullptr || !snapshot->hasUsableOriginalF0()) {
 #if JucePlugin_Enable_ARA
         if (key.domainKind == DomainKind::ARAAudioModification) {
             if (auto* dc = getDocumentController())
                 return dc->requestReadAudioForContentKey(key) >= 0;
         }
 #endif
-        return snapshot->originalF0State == OriginalF0State::Extracting;
+        return snapshot != nullptr && snapshot->originalF0State == OriginalF0State::Extracting;
     }
 
     if (!snapshot->noteTopologyInitialized) {

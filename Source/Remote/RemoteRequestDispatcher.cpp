@@ -6,6 +6,7 @@
 #include "RemoteNoteTargetEdit.h"
 #include <algorithm>
 #include <limits>
+#include <vector>
 
 namespace OpenTune {
 namespace {
@@ -121,7 +122,18 @@ juce::var RemoteRequestDispatcher::dispatch(const juce::var& request)
 
     if (method == "get_instance_state") {
         juce::Array<juce::var> contents;
-        for (const auto key : processor_.listRemoteContentKeys()) {
+        std::vector<ContentKey> keys = processor_.listRemoteContentKeys();
+#if JucePlugin_Enable_ARA
+        if (const auto* document = processor_.getDocumentController()) {
+            for (const auto& placement : document->listPlaybackRegionProjections()) {
+                if (!placement.contentKey.isValid())
+                    continue;
+                if (std::find(keys.begin(), keys.end(), placement.contentKey) == keys.end())
+                    keys.push_back(placement.contentKey);
+            }
+        }
+#endif
+        for (const auto key : keys) {
             auto item = std::make_unique<juce::DynamicObject>();
             item->setProperty("contentKey", contentKeyToVar(key));
             if (const auto snapshot = processor_.getContentSnapshot(key)) {
